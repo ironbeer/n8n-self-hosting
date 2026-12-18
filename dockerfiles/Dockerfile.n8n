@@ -1,6 +1,14 @@
-FROM n8nio/n8n:2.50.16
+ARG N8N_VERSION=2.50.16
+ARG ALPINE_VERSION=3.24
 
+FROM alpine:${ALPINE_VERSION} AS alpine-apk
+
+FROM n8nio/n8n:${N8N_VERSION}
 USER root
+
+# Copy apk binary and shared libraries from the official Alpine image to the n8n image
+COPY --from=alpine-apk /sbin/apk /sbin/apk
+COPY --from=alpine-apk /usr/lib/libapk.so* /usr/lib/
 
 # Install Chrome dependencies and Chrome
 RUN apk add --no-cache \
@@ -20,6 +28,9 @@ RUN apk add --no-cache \
         font-noto-cjk \
         fontconfig && \
     fc-cache -f
+
+# Remove apk binary and shared libraries to reduce image size
+RUN rm -f /sbin/apk /usr/lib/libapk.so*
 
 # Tell Puppeteer to use installed Chrome instead of downloading it
 ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
